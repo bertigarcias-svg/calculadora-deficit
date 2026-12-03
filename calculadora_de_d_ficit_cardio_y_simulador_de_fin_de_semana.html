@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Déficit, Cardio y Simulador de Fin de Semana</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen">
+
+    <!-- Contenedor de notificaciones Toast -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal de confirmación para reiniciar -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">¿Reiniciar el registro semanal?</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+                Se restablecerán la ingesta, los pasos, el cardio, el entrenamiento de fuerza y el simulador de fin de semana a sus valores por defecto. Tu perfil metabólico se conservará.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button id="btn-cancel-reset" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors">
+                    Cancelar
+                </button>
+                <button id="btn-confirm-reset" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white transition-colors">
+                    Sí, reiniciar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de navegación superior -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                        Calculadora de Déficit, Cardio y Simulador de Fin de Semana
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                        Balance energético semanal real (Mifflin-St Jeor + ACSM + Comidas Libres)
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-open-reset" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 transition-colors">
+                    Reiniciar semana
+                </button>
+                <button id="btn-theme-toggle" aria-label="Cambiar tema" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors">
+                    <!-- Icono Sol (visible en oscuro) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <!-- Icono Luna (visible en claro) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- 1. Tarjetas KPI Superiores -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- KPI 1: Balance Semanal -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Balance Semanal</span>
+                    <span id="kpi-balance-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">Déficit</span>
+                </div>
+                <div id="kpi-weekly-balance" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0 kcal</div>
+                <p id="kpi-weekly-totals" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ingesta: 0 · Gasto: 0</p>
+            </div>
+
+            <!-- KPI 2: Media Diaria -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Media Diaria</span>
+                    <span class="text-xs text-slate-400 dark:text-slate-500">kcal/día</span>
+                </div>
+                <div id="kpi-daily-avg" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0 kcal</div>
+                <p id="kpi-tdee-avg" class="text-xs text-slate-500 dark:text-slate-400 mt-1">TDEE medio: 0 kcal/día</p>
+            </div>
+
+            <!-- KPI 3: Cambio Estimado Semanal -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cambio Estimado</span>
+                    <span class="text-xs text-slate-400 dark:text-slate-500">7.700 kcal/kg</span>
+                </div>
+                <div id="kpi-fat-change" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">0,00 kg</div>
+                <p id="kpi-fat-grams" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 g de grasa estimada</p>
+            </div>
+
+            <!-- KPI 4: Media de Pasos -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Media de Pasos</span>
+                    <span class="text-xs text-slate-400 dark:text-slate-500">pasos/día</span>
+                </div>
+                <div id="kpi-avg-steps" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">10.000</div>
+                <p id="kpi-steps-kcal" class="text-xs text-slate-500 dark:text-slate-400 mt-1">~0 kcal/día por pasos</p>
+            </div>
+        </section>
+
+        <!-- 2. Grid Principal: Perfil + Calculadora Cinta + Gráfica -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Columna Izquierda: Perfil y Calculadora de Cinta -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- Tarjeta: Perfil y Tasa Metabólica (Mifflin-St Jeor) -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                            Perfil Metabólico
+                        </h2>
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Mifflin-St Jeor</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div>
+                            <label for="input-sex" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Sexo</label>
+                            <select id="input-sex" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="male">Hombre</option>
+                                <option value="female">Mujer</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="input-age" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Edad (años)</label>
+                            <input type="number" id="input-age" min="14" max="100" step="1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="input-height" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Altura (cm)</label>
+                            <input type="number" id="input-height" min="120" max="230" step="1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="input-weight" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Peso (kg)</label>
+                            <input type="number" id="input-weight" min="35" max="200" step="0.1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="input-activity" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                            Actividad base (sin contar pasos ni cardio)
+                        </label>
+                        <select id="input-activity" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="1.2">Sedentario (×1.20 — estudio / oficina)</option>
+                            <option value="1.3">Ligero (×1.30 — movimiento diario)</option>
+                            <option value="1.4">Moderado (×1.40 — trabajo activo de pie)</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5">
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">TMB (Basal)</div>
+                            <div id="display-bmr" class="text-base font-bold text-slate-900 dark:text-white">0 kcal</div>
+                        </div>
+                        <div class="bg-indigo-50 dark:bg-indigo-950/40 rounded-xl p-2.5 border border-indigo-100 dark:border-indigo-900/50">
+                            <div class="text-[11px] text-indigo-600 dark:text-indigo-400">Gasto Base</div>
+                            <div id="display-base-tdee" class="text-base font-bold text-indigo-700 dark:text-indigo-300">0 kcal</div>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5">
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">10k pasos</div>
+                            <div id="display-10k-steps" class="text-base font-bold text-slate-900 dark:text-white">0 kcal</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta: Calculadora de Cinta con Pendiente (ACSM) -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Gasto en Cinta con Pendiente
+                        </h2>
+                        <span id="acsm-mode-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                            ACSM Caminata
+                        </span>
+                    </div>
+
+                    <div class="space-y-4 mb-5">
+                        <!-- Velocidad -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label for="slider-speed" class="text-xs font-medium text-slate-600 dark:text-slate-400">Velocidad (km/h)</label>
+                                <input type="number" id="num-speed" min="1" max="20" step="0.1" class="w-20 text-right rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white">
+                            </div>
+                            <input type="range" id="slider-speed" min="2" max="16" step="0.1" class="w-full accent-emerald-500 cursor-pointer">
+                        </div>
+
+                        <!-- Inclinación -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label for="slider-incline" class="text-xs font-medium text-slate-600 dark:text-slate-400">Pendiente (%)</label>
+                                <input type="number" id="num-incline" min="0" max="30" step="0.5" class="w-20 text-right rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white">
+                            </div>
+                            <input type="range" id="slider-incline" min="0" max="20" step="0.5" class="w-full accent-emerald-500 cursor-pointer">
+                        </div>
+
+                        <!-- Duración -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label for="slider-duration" class="text-xs font-medium text-slate-600 dark:text-slate-400">Duración (minutos)</label>
+                                <input type="number" id="num-duration" min="1" max="180" step="1" class="w-20 text-right rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-semibold text-slate-900 dark:text-white">
+                            </div>
+                            <input type="range" id="slider-duration" min="5" max="90" step="1" class="w-full accent-emerald-500 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Resultados en tiempo real -->
+                    <div class="grid grid-cols-3 gap-2.5 mb-4">
+                        <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl p-2.5">
+                            <div class="text-[11px] text-emerald-700 dark:text-emerald-400">Quemado</div>
+                            <div id="res-cardio-kcal" class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300">0 kcal</div>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5">
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Ritmo</div>
+                            <div id="res-cardio-rate" class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">0 kcal/m</div>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5">
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Desnivel</div>
+                            <div id="res-cardio-elev" class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">0 m</div>
+                        </div>
+                    </div>
+
+                    <!-- Añadir sesión a un día -->
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <select id="select-cardio-day" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="0">Lunes</option>
+                            <option value="1">Martes</option>
+                            <option value="2">Miércoles</option>
+                            <option value="3">Jueves</option>
+                            <option value="4">Viernes</option>
+                            <option value="5">Sábado</option>
+                            <option value="6">Domingo</option>
+                        </select>
+                        <button id="btn-add-cardio" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Sumar al día
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Gráfica Interactiva -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                            Ingesta vs Gasto Total (TDEE Real)
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Comparativa diaria de calorías consumidas frente al gasto energético total
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Ingesta</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Gasto Total</span>
+                    </div>
+                </div>
+
+                <div class="relative flex-1 min-h-[320px] sm:min-h-[420px] w-full">
+                    <canvas id="energyChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. NUEVO: Simulador de Fin de Semana (Comidas Libres y Alcohol) -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-violet-500/5 via-fuchsia-500/5 to-amber-500/5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500"></span>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                            Simulador de Fin de Semana (Comidas Libres y Alcohol)
+                        </h2>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                        Calcula el impacto real de salir a comer o beber y aplícalo directamente al sábado o domingo.
+                    </p>
+                </div>
+
+                <!-- Selector de día destino y botón limpiar -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
+                        <button type="button" data-weekend-day="5" class="weekend-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-fuchsia-600 dark:text-fuchsia-400 shadow-sm">
+                            Sábado
+                        </button>
+                        <button type="button" data-weekend-day="6" class="weekend-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                            Domingo
+                        </button>
+                    </div>
+                    <button id="btn-clear-sim" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+                        Poner a 0
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Columna 1: Bebidas Alcohólicas -->
+                <div class="lg:col-span-4 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-fuchsia-600 dark:text-fuchsia-400 flex items-center justify-between">
+                        <span>Bebidas Alcohólicas</span>
+                        <span id="sim-alcohol-subtotal" class="font-extrabold">0 kcal</span>
+                    </h3>
+                    <div id="sim-drinks-list" class="space-y-2.5">
+                        <!-- Generado por JS -->
+                    </div>
+                </div>
+
+                <!-- Columna 2: Comidas Libres -->
+                <div class="lg:col-span-4 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center justify-between">
+                        <span>Comidas Libres</span>
+                        <span id="sim-food-subtotal" class="font-extrabold">0 kcal</span>
+                    </h3>
+                    <div id="sim-food-list" class="space-y-2.5">
+                        <!-- Generado por JS -->
+                    </div>
+
+                    <!-- Campo libre de kcal extra -->
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                        <label for="sim-extra-kcal" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Calorías extra personalizadas (opcional)
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="sim-extra-kcal" min="0" max="5000" step="50" value="0"
+                                class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">kcal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna 3: Resumen, Base del día, Alerta y Botón Aplicar -->
+                <div class="lg:col-span-4 flex flex-col justify-between bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resumen del Simulador</span>
+                            <span id="sim-target-label" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300">Sábado</span>
+                        </div>
+
+                        <!-- Ingesta base editable del día -->
+                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-700/70">
+                            <div>
+                                <div class="text-xs font-medium text-slate-700 dark:text-slate-300">Base del día (resto de comidas)</div>
+                                <div class="text-[11px] text-slate-400">Ej. desayuno + comida normal</div>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="sim-base-kcal" min="0" max="5000" step="50" value="1800"
+                                    class="w-20 text-right rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                                <span class="text-xs text-slate-400">kcal</span>
+                            </div>
+                        </div>
+
+                        <!-- Desglose -->
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-slate-600 dark:text-slate-400">Alcohol</span>
+                                <span id="sim-res-alcohol" class="font-semibold text-fuchsia-600 dark:text-fuchsia-400">+0 kcal</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-600 dark:text-slate-400">Comida libre / extra</span>
+                                <span id="sim-res-food" class="font-semibold text-amber-600 dark:text-amber-400">+0 kcal</span>
+                            </div>
+                            <div class="flex justify-between pt-2 border-t border-slate-200 dark:border-slate-700/70 text-base">
+                                <span class="font-bold text-slate-900 dark:text-white">Total del día</span>
+                                <span id="sim-res-total" class="font-extrabold text-slate-900 dark:text-white">1.800 kcal</span>
+                            </div>
+                        </div>
+
+                        <!-- Alerta / Consejo visual -->
+                        <div id="sim-impact-alert" class="rounded-xl p-3 text-xs leading-relaxed border bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-900/60 dark:text-emerald-300">
+                            <!-- Generado dinámicamente -->
+                        </div>
+                    </div>
+
+                    <button id="btn-apply-weekend" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-fuchsia-600 to-violet-600 hover:from-fuchsia-700 hover:to-violet-700 active:scale-[0.99] text-white text-sm font-semibold shadow-md shadow-fuchsia-600/20 transition-all">
+                        Aplicar al Sábado en el registro
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Registro Semanal Completo (Lunes a Domingo) -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        Registro Semanal Completo (Lunes a Domingo)
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Por defecto: 2.000 kcal L–V, 3.200 kcal S–D, 10.000 pasos y 5 días de fuerza (~250 kcal).
+                    </p>
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl">
+                    Guardado automático activado
+                </div>
+            </div>
+
+            <!-- Tabla responsiva -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[820px]">
+                    <thead>
+                        <tr class="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                            <th class="py-3.5 px-4">Día</th>
+                            <th class="py-3.5 px-3">Ingesta (kcal)</th>
+                            <th class="py-3.5 px-3">Pasos diarios</th>
+                            <th class="py-3.5 px-3">Cardio / Cinta (kcal)</th>
+                            <th class="py-3.5 px-3">Entreno Fuerza</th>
+                            <th class="py-3.5 px-3 text-right">Gasto Total (TDEE)</th>
+                            <th class="py-3.5 px-4 text-right">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="week-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                        <!-- Filas generadas dinámicamente por JS -->
+                    </tbody>
+                    <tfoot id="week-table-foot" class="bg-slate-50 dark:bg-slate-800/70 font-semibold text-sm border-t-2 border-slate-200 dark:border-slate-700">
+                        <!-- Totales semanales generados dinámicamente -->
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- Pie de página informativo -->
+        <footer class="text-center text-xs text-slate-500 dark:text-slate-400 pb-6">
+            <p>
+                Fórmulas utilizadas: TMB mediante <strong>Mifflin-St Jeor</strong> · Gasto en cinta mediante ecuaciones metabólicas del <strong>ACSM</strong> · Gasto por pasos (~0,0005 kcal/kg/paso) · Grasa corporal: <strong>7.700 kcal/kg</strong>.
+            </p>
+        </footer>
+    </main>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'deficit_cardio_weekend_v2';
+            const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+            const DRINK_ITEMS = [
+                { id: 'spirit_zero', label: 'Destilado + refresco Zero', kcal: 110 },
+                { id: 'spirit_reg',  label: 'Destilado + refresco normal', kcal: 240 },
+                { id: 'beer',        label: 'Tercio de cerveza (330 ml)', kcal: 150 },
+                { id: 'wine',        label: 'Copa de vino / cava', kcal: 120 },
+                { id: 'cocktail',    label: 'Cóctel (mojito, etc.)', kcal: 350 }
+            ];
+
+            const FOOD_ITEMS = [
+                { id: 'moderate_meal', label: 'Comida / cena fuera moderada', kcal: 850 },
+                { id: 'fast_food',     label: 'Pizza / Hamburguesa / Kebab', kcal: 1200 },
+                { id: 'tapas_dessert', label: 'Tapas / Postre', kcal: 450 }
+            ];
+
+            function getDefaultState() {
+                return {
+                    profile: {
+                        sex: 'male',
+                        age: 23,
+                        height: 175,
+                        weight: 78.5,
+                        activity: 1.2
+                    },
+                    treadmill: {
+                        speed: 5.5,
+                        incline: 11.5,
+                        duration: 25
+                    },
+                    weekendSim: {
+                        targetDay: 5, // 5 = Sábado, 6 = Domingo
+                        baseKcal: 1800,
+                        extraKcal: 0,
+                        drinks: {
+                            spirit_zero: 2,
+                            spirit_reg: 0,
+                            beer: 2,
+                            wine: 0,
+                            cocktail: 0
+                        },
+                        foods: {
+                            moderate_meal: 1,
+                            fast_food: 0,
+                            tapas_dessert: 0
+                        }
+                    },
+                    week: DAYS.map((name, idx) => ({
+                        day: name,
+                        intake: idx < 5 ? 2000 : 3200,
+                        steps: 10000,
+                        cardio: idx < 4 ? 300 : 0, // 4 sesiones de cinta L-J por defecto
+                        strengthEnabled: idx < 5,  // 5 días de fuerza L-V
+                        strengthKcal: 250
+                    }))
+                };
+            }
+
+            let state = loadState();
+            let chartInstance = null;
+
+            // --- PERSISTENCIA ---
+            function loadState() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (parsed && parsed.profile && parsed.treadmill && parsed.weekendSim && Array.isArray(parsed.week) && parsed.week.length === 7) {
+                            return parsed;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error al cargar localStorage:', e);
+                }
+                return getDefaultState();
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    console.error('Error al guardar en localStorage:', e);
+                }
+            }
+
+            // --- TEMA OSCURO / CLARO ---
+            function initTheme() {
+                const savedTheme = localStorage.getItem('deficit_cardio_theme');
+                if (savedTheme === 'light') {
+                    document.documentElement.classList.remove('dark');
+                } else {
+                    document.documentElement.classList.add('dark');
+                }
+            }
+
+            function toggleTheme() {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('deficit_cardio_theme', isDark ? 'dark' : 'light');
+                updateChart();
+            }
+
+            // --- FORMATEO ---
+            function fmtInt(num) {
+                return Math.round(num).toLocaleString('es-ES');
+            }
+
+            function fmtDec(num, decimals = 1) {
+                return num.toLocaleString('es-ES', {
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals
+                });
+            }
+
+            // --- CÁLCULOS FISIOLÓGICOS ---
+            function calcBMR() {
+                const { sex, age, height, weight } = state.profile;
+                const base = (10 * weight) + (6.25 * height) - (5 * age);
+                return sex === 'male' ? base + 5 : base - 161;
+            }
+
+            function calcBaseTDEE() {
+                return calcBMR() * state.profile.activity;
+            }
+
+            function calcStepsKcal(steps) {
+                return Math.max(0, steps) * state.profile.weight * 0.0005;
+            }
+
+            function calcACSM() {
+                const speedKmh = Math.max(0.5, Number(state.treadmill.speed) || 0);
+                const inclinePct = Math.max(0, Number(state.treadmill.incline) || 0);
+                const durationMin = Math.max(0, Number(state.treadmill.duration) || 0);
+                const weight = Math.max(30, Number(state.profile.weight) || 70);
+
+                const speedMMin = (speedKmh * 1000) / 60;
+                const grade = inclinePct / 100;
+                const isRunning = speedKmh > 6.5;
+
+                const vo2 = isRunning
+                    ? (0.2 * speedMMin) + (0.9 * speedMMin * grade) + 3.5
+                    : (0.1 * speedMMin) + (1.8 * speedMMin * grade) + 3.5;
+
+                const kcalPerMin = (vo2 * weight) / 200;
+                const totalKcal = kcalPerMin * durationMin;
+                const distanceKm = speedKmh * (durationMin / 60);
+                const elevationM = distanceKm * 1000 * grade;
+
+                return { isRunning, kcalPerMin, totalKcal, elevationM };
+            }
+
+            function calcDayStats(dayObj) {
+                const baseTdee = calcBaseTDEE();
+                const stepsKcal = calcStepsKcal(dayObj.steps);
+                const cardioKcal = Math.max(0, Number(dayObj.cardio) || 0);
+                const strengthKcal = dayObj.strengthEnabled ? Math.max(0, Number(dayObj.strengthKcal) || 0) : 0;
+
+                const totalTdee = baseTdee + stepsKcal + cardioKcal + strengthKcal;
+                const intake = Math.max(0, Number(dayObj.intake) || 0);
+                const balance = intake - totalTdee;
+
+                return { baseTdee, stepsKcal, cardioKcal, strengthKcal, totalTdee, intake, balance };
+            }
+
+            function calcWeekendSimTotals() {
+                let alcoholKcal = 0;
+                DRINK_ITEMS.forEach(item => {
+                    alcoholKcal += (state.weekendSim.drinks[item.id] || 0) * item.kcal;
+                });
+
+                let foodKcal = Math.max(0, Number(state.weekendSim.extraKcal) || 0);
+                FOOD_ITEMS.forEach(item => {
+                    foodKcal += (state.weekendSim.foods[item.id] || 0) * item.kcal;
+                });
+
+                const baseKcal = Math.max(0, Number(state.weekendSim.baseKcal) || 0);
+                const totalDayKcal = baseKcal + alcoholKcal + foodKcal;
+
+                return { alcoholKcal, foodKcal, baseKcal, totalDayKcal };
+            }
+
+            // --- TOAST ---
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const bgClass = type === 'success'
+                    ? 'bg-emerald-600 text-white'
+                    : type === 'violet'
+                        ? 'bg-fuchsia-600 text-white'
+                        : 'bg-slate-800 text-white dark:bg-slate-700';
+
+                toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+                setTimeout(() => {
+                    toast.classList.add('translate-y-2', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 2600);
+            }
+
+            // --- RENDERIZADO ---
+            function syncProfileInputs() {
+                document.getElementById('input-sex').value = state.profile.sex;
+                document.getElementById('input-age').value = state.profile.age;
+                document.getElementById('input-height').value = state.profile.height;
+                document.getElementById('input-weight').value = state.profile.weight;
+                document.getElementById('input-activity').value = state.profile.activity;
+            }
+
+            function syncTreadmillInputs() {
+                document.getElementById('slider-speed').value = state.treadmill.speed;
+                document.getElementById('num-speed').value = state.treadmill.speed;
+                document.getElementById('slider-incline').value = state.treadmill.incline;
+                document.getElementById('num-incline').value = state.treadmill.incline;
+                document.getElementById('slider-duration').value = state.treadmill.duration;
+                document.getElementById('num-duration').value = state.treadmill.duration;
+            }
+
+            function renderProfileSummary() {
+                document.getElementById('display-bmr').textContent = `${fmtInt(calcBMR())} kcal`;
+                document.getElementById('display-base-tdee').textContent = `${fmtInt(calcBaseTDEE())} kcal`;
+                document.getElementById('display-10k-steps').textContent = `${fmtInt(calcStepsKcal(10000))} kcal`;
+            }
+
+            function renderTreadmillResults() {
+                const res = calcACSM();
+                document.getElementById('acsm-mode-badge').textContent = res.isRunning ? 'ACSM Carrera' : 'ACSM Caminata';
+                document.getElementById('res-cardio-kcal').textContent = `${fmtInt(res.totalKcal)} kcal`;
+                document.getElementById('res-cardio-rate').textContent = `${fmtDec(res.kcalPerMin, 1)} kcal/m`;
+                document.getElementById('res-cardio-elev').textContent = `${fmtInt(res.elevationM)} m`;
+            }
+
+            function renderWeekendSim() {
+                const drinksContainer = document.getElementById('sim-drinks-list');
+                const foodsContainer = document.getElementById('sim-food-list');
+
+                drinksContainer.innerHTML = DRINK_ITEMS.map(item => {
+                    const count = state.weekendSim.drinks[item.id] || 0;
+                    return `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                            <div class="pr-2">
+                                <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">${item.label}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">${item.kcal} kcal / ud</div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-sim-type="drinks" data-sim-id="${item.id}" data-delta="-1"
+                                    class="sim-counter-btn w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center">−</button>
+                                <span class="w-5 text-center text-sm font-bold text-slate-900 dark:text-white">${count}</span>
+                                <button type="button" data-sim-type="drinks" data-sim-id="${item.id}" data-delta="1"
+                                    class="sim-counter-btn w-7 h-7 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                foodsContainer.innerHTML = FOOD_ITEMS.map(item => {
+                    const count = state.weekendSim.foods[item.id] || 0;
+                    return `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                            <div class="pr-2">
+                                <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">${item.label}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">+${fmtInt(item.kcal)} kcal</div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" data-sim-type="foods" data-sim-id="${item.id}" data-delta="-1"
+                                    class="sim-counter-btn w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center">−</button>
+                                <span class="w-5 text-center text-sm font-bold text-slate-900 dark:text-white">${count}</span>
+                                <button type="button" data-sim-type="foods" data-sim-id="${item.id}" data-delta="1"
+                                    class="sim-counter-btn w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Sincronizar inputs numéricos del simulador
+                document.getElementById('sim-base-kcal').value = state.weekendSim.baseKcal;
+                document.getElementById('sim-extra-kcal').value = state.weekendSim.extraKcal;
+
+                // Botones de día destino
+                const targetDayName = DAYS[state.weekendSim.targetDay];
+                document.getElementById('sim-target-label').textContent = targetDayName;
+                document.getElementById('btn-apply-weekend').textContent = `Aplicar al ${targetDayName} en el registro`;
+
+                document.querySelectorAll('.weekend-day-btn').forEach(btn => {
+                    const isSelected = parseInt(btn.dataset.weekendDay, 10) === state.weekendSim.targetDay;
+                    btn.className = isSelected
+                        ? 'weekend-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-fuchsia-600 dark:text-fuchsia-400 shadow-sm'
+                        : 'weekend-day-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                });
+
+                updateWeekendSimSummary();
+            }
+
+            function updateWeekendSimSummary() {
+                const { alcoholKcal, foodKcal, totalDayKcal } = calcWeekendSimTotals();
+
+                document.getElementById('sim-alcohol-subtotal').textContent = `${fmtInt(alcoholKcal)} kcal`;
+                document.getElementById('sim-food-subtotal').textContent = `${fmtInt(foodKcal)} kcal`;
+                document.getElementById('sim-res-alcohol').textContent = `+${fmtInt(alcoholKcal)} kcal`;
+                document.getElementById('sim-res-food').textContent = `+${fmtInt(foodKcal)} kcal`;
+                document.getElementById('sim-res-total').textContent = `${fmtInt(totalDayKcal)} kcal`;
+
+                // Simular cómo quedaría el balance semanal si se aplicara este día
+                let projectedWeeklyBalance = 0;
+                state.week.forEach((d, idx) => {
+                    const stats = calcDayStats(d);
+                    if (idx === state.weekendSim.targetDay) {
+                        projectedWeeklyBalance += (totalDayKcal - stats.totalTdee);
+                    } else {
+                        projectedWeeklyBalance += stats.balance;
+                    }
+                });
+
+                const alertEl = document.getElementById('sim-impact-alert');
+                if (projectedWeeklyBalance <= -1500) {
+                    alertEl.className = 'rounded-xl p-3 text-xs leading-relaxed border bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-900/60 dark:text-emerald-300';
+                    alertEl.innerHTML = `<strong>Impacto controlado:</strong> Aplicando esto, tu balance semanal seguiría en déficit (<strong>${fmtInt(projectedWeeklyBalance)} kcal</strong>). Recuerda priorizar proteína y bajar grasas antes de salir.`;
+                } else if (projectedWeeklyBalance <= 0) {
+                    alertEl.className = 'rounded-xl p-3 text-xs leading-relaxed border bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-300';
+                    alertEl.innerHTML = `<strong>Déficit ajustado:</strong> Tu semana quedaría casi en mantenimiento (<strong>${fmtInt(projectedWeeklyBalance)} kcal</strong>). Cambiar combinados normales por Zero o sumar pasos el domingo te dará más margen.`;
+                } else {
+                    alertEl.className = 'rounded-xl p-3 text-xs leading-relaxed border bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-900/60 dark:text-rose-300';
+                    alertEl.innerHTML = `<strong>Atención (Superávit):</strong> Este día anularía el déficit de lunes a viernes, dejando la semana en <strong>+${fmtInt(projectedWeeklyBalance)} kcal</strong>. Reduce grasas ese día y evita el atracón de madrugada.`;
+                }
+            }
+
+            function renderWeekTable() {
+                const tbody = document.getElementById('week-table-body');
+                const tfoot = document.getElementById('week-table-foot');
+                tbody.innerHTML = '';
+
+                let totalIntake = 0, totalSteps = 0, totalStepsKcal = 0, totalCardio = 0, totalStrength = 0, totalTdee = 0;
+
+                state.week.forEach((dayObj, index) => {
+                    const stats = calcDayStats(dayObj);
+                    totalIntake += stats.intake;
+                    totalSteps += Number(dayObj.steps) || 0;
+                    totalStepsKcal += stats.stepsKcal;
+                    totalCardio += stats.cardioKcal;
+                    totalStrength += stats.strengthKcal;
+                    totalTdee += stats.totalTdee;
+
+                    const isDeficit = stats.balance <= 0;
+                    const balanceColor = isDeficit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                    const balanceSign = stats.balance > 0 ? '+' : '';
+                    const isWeekend = index >= 5;
+
+                    const tr = document.createElement('tr');
+                    tr.className = `${isWeekend ? 'bg-fuchsia-50/30 dark:bg-fuchsia-950/10' : ''} hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors`;
+                    tr.innerHTML = `
+                        <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+                            ${dayObj.day}
+                            ${isWeekend ? '<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300">Finde</span>' : ''}
+                        </td>
+                        <td class="py-3 px-3">
+                            <input type="number" min="0" max="10000" step="50" value="${dayObj.intake}"
+                                data-idx="${index}" data-field="intake"
+                                class="week-input w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="flex flex-col">
+                                <input type="number" min="0" max="60000" step="500" value="${dayObj.steps}"
+                                    data-idx="${index}" data-field="steps"
+                                    class="week-input w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">+${fmtInt(stats.stepsKcal)} kcal</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <input type="number" min="0" max="3000" step="10" value="${Math.round(dayObj.cardio)}"
+                                data-idx="${index}" data-field="cardio"
+                                class="week-input w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" ${dayObj.strengthEnabled ? 'checked' : ''}
+                                    data-idx="${index}" data-field="strengthEnabled"
+                                    class="week-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600">
+                                <input type="number" min="0" max="1000" step="10" value="${dayObj.strengthKcal}"
+                                    data-idx="${index}" data-field="strengthKcal"
+                                    ${dayObj.strengthEnabled ? '' : 'disabled'}
+                                    class="week-input w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-xs text-slate-900 dark:text-white disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </td>
+                        <td class="py-3 px-3 text-right font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            ${fmtInt(stats.totalTdee)} kcal
+                        </td>
+                        <td class="py-3 px-4 text-right font-bold whitespace-nowrap ${balanceColor}">
+                            ${balanceSign}${fmtInt(stats.balance)} kcal
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                const totalBalance = totalIntake - totalTdee;
+                const totalBalanceColor = totalBalance <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                const totalSign = totalBalance > 0 ? '+' : '';
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td class="py-3.5 px-4 text-slate-900 dark:text-white">Total Semanal</td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">${fmtInt(totalIntake)} kcal</td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">
+                            ${fmtInt(totalSteps)}
+                            <span class="block text-[11px] font-normal text-slate-500 dark:text-slate-400">+${fmtInt(totalStepsKcal)} kcal</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">${fmtInt(totalCardio)} kcal</td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">${fmtInt(totalStrength)} kcal</td>
+                        <td class="py-3.5 px-3 text-right text-slate-900 dark:text-white">${fmtInt(totalTdee)} kcal</td>
+                        <td class="py-3.5 px-4 text-right font-extrabold ${totalBalanceColor}">${totalSign}${fmtInt(totalBalance)} kcal</td>
+                    </tr>
+                `;
+
+                renderKPIs({ totalIntake, totalTdee, totalBalance, totalSteps, totalStepsKcal });
+                updateWeekendSimSummary();
+            }
+
+            function renderKPIs({ totalIntake, totalTdee, totalBalance, totalSteps, totalStepsKcal }) {
+                const isDeficit = totalBalance <= 0;
+                const sign = totalBalance > 0 ? '+' : '';
+
+                const elBalance = document.getElementById('kpi-weekly-balance');
+                const elBadge = document.getElementById('kpi-balance-badge');
+                elBalance.textContent = `${sign}${fmtInt(totalBalance)} kcal`;
+                elBalance.className = `text-2xl sm:text-3xl font-extrabold tracking-tight ${isDeficit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+
+                if (isDeficit) {
+                    elBadge.textContent = 'Déficit';
+                    elBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400';
+                } else {
+                    elBadge.textContent = 'Superávit';
+                    elBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400';
+                }
+                document.getElementById('kpi-weekly-totals').textContent = `Ingesta: ${fmtInt(totalIntake)} · Gasto: ${fmtInt(totalTdee)}`;
+
+                const dailyAvg = totalBalance / 7;
+                const tdeeAvg = totalTdee / 7;
+                document.getElementById('kpi-daily-avg').textContent = `${dailyAvg > 0 ? '+' : ''}${fmtInt(dailyAvg)} kcal`;
+                document.getElementById('kpi-tdee-avg').textContent = `TDEE medio: ${fmtInt(tdeeAvg)} kcal/día`;
+
+                const fatKg = totalBalance / 7700;
+                const fatGrams = fatKg * 1000;
+                const elFat = document.getElementById('kpi-fat-change');
+                elFat.textContent = `${fatKg > 0 ? '+' : ''}${fmtDec(fatKg, 2)} kg`;
+                elFat.className = `text-2xl sm:text-3xl font-extrabold tracking-tight ${isDeficit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+                document.getElementById('kpi-fat-grams').textContent = `${fatGrams > 0 ? '+' : ''}${fmtInt(fatGrams)} g de grasa estimada`;
+
+                document.getElementById('kpi-avg-steps').textContent = fmtInt(totalSteps / 7);
+                document.getElementById('kpi-steps-kcal').textContent = `~${fmtInt(totalStepsKcal / 7)} kcal/día por pasos`;
+            }
+
+            // --- GRÁFICA CHART.JS ---
+            function updateChart() {
+                const ctx = document.getElementById('energyChart').getContext('2d');
+                const isDark = document.documentElement.classList.contains('dark');
+
+                const labels = state.week.map(d => d.day.slice(0, 3));
+                const intakeData = [];
+                const tdeeData = [];
+
+                state.week.forEach(d => {
+                    const stats = calcDayStats(d);
+                    intakeData.push(Math.round(stats.intake));
+                    tdeeData.push(Math.round(stats.totalTdee));
+                });
+
+                const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.25)';
+                const textColor = isDark ? '#94a3b8' : '#475569';
+
+                if (chartInstance) {
+                    chartInstance.data.labels = labels;
+                    chartInstance.data.datasets[0].data = intakeData;
+                    chartInstance.data.datasets[1].data = tdeeData;
+                    chartInstance.options.scales.x.ticks.color = textColor;
+                    chartInstance.options.scales.y.ticks.color = textColor;
+                    chartInstance.options.scales.y.grid.color = gridColor;
+                    chartInstance.update();
+                    return;
+                }
+
+                chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Ingesta (kcal)',
+                                data: intakeData,
+                                backgroundColor: 'rgba(14, 165, 233, 0.85)',
+                                hoverBackgroundColor: 'rgba(14, 165, 233, 1)',
+                                borderRadius: 6,
+                                barPercentage: 0.75,
+                                categoryPercentage: 0.7
+                            },
+                            {
+                                label: 'Gasto Total (kcal)',
+                                data: tdeeData,
+                                backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                                hoverBackgroundColor: 'rgba(16, 185, 129, 1)',
+                                borderRadius: 6,
+                                barPercentage: 0.75,
+                                categoryPercentage: 0.7
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: isDark ? '#0f172a' : '#1e293b',
+                                titleColor: '#f8fafc',
+                                bodyColor: '#e2e8f0',
+                                padding: 12,
+                                cornerRadius: 10,
+                                callbacks: {
+                                    afterBody: function (items) {
+                                        if (items.length >= 2) {
+                                            const diff = items[0].raw - items[1].raw;
+                                            return `\nBalance: ${diff > 0 ? '+' : ''}${diff.toLocaleString('es-ES')} kcal`;
+                                        }
+                                        return '';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor, font: { weight: '600' } } },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: gridColor },
+                                ticks: { color: textColor, callback: v => v.toLocaleString('es-ES') }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function renderAll() {
+                renderProfileSummary();
+                renderTreadmillResults();
+                renderWeekendSim();
+                renderWeekTable();
+                updateChart();
+                saveState();
+            }
+
+            // --- EVENTOS ---
+            function bindEvents() {
+                // Perfil
+                [
+                    { id: 'input-sex', key: 'sex', isNum: false },
+                    { id: 'input-age', key: 'age', isNum: true },
+                    { id: 'input-height', key: 'height', isNum: true },
+                    { id: 'input-weight', key: 'weight', isNum: true },
+                    { id: 'input-activity', key: 'activity', isNum: true }
+                ].forEach(({ id, key, isNum }) => {
+                    document.getElementById(id).addEventListener('input', (e) => {
+                        state.profile[key] = isNum ? (parseFloat(e.target.value) || 0) : e.target.value;
+                        renderAll();
+                    });
+                });
+
+                // Cinta
+                [
+                    { slider: 'slider-speed', num: 'num-speed', key: 'speed' },
+                    { slider: 'slider-incline', num: 'num-incline', key: 'incline' },
+                    { slider: 'slider-duration', num: 'num-duration', key: 'duration' }
+                ].forEach(({ slider, num, key }) => {
+                    const elSlider = document.getElementById(slider);
+                    const elNum = document.getElementById(num);
+
+                    elSlider.addEventListener('input', (e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        state.treadmill[key] = val;
+                        elNum.value = val;
+                        renderTreadmillResults();
+                        saveState();
+                    });
+
+                    elNum.addEventListener('input', (e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        state.treadmill[key] = val;
+                        elSlider.value = val;
+                        renderTreadmillResults();
+                        saveState();
+                    });
+                });
+
+                document.getElementById('btn-add-cardio').addEventListener('click', () => {
+                    const dayIdx = parseInt(document.getElementById('select-cardio-day').value, 10);
+                    const kcalToAdd = Math.round(calcACSM().totalKcal);
+                    state.week[dayIdx].cardio = Math.round((Number(state.week[dayIdx].cardio) || 0) + kcalToAdd);
+                    renderAll();
+                    showToast(`+${kcalToAdd} kcal de cinta añadidas al ${state.week[dayIdx].day}`);
+                });
+
+                // Simulador de Fin de Semana: botones de día
+                document.querySelectorAll('.weekend-day-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.weekendSim.targetDay = parseInt(btn.dataset.weekendDay, 10);
+                        renderWeekendSim();
+                        saveState();
+                    });
+                });
+
+                // Simulador de Fin de Semana: contadores (+/-)
+                document.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.sim-counter-btn');
+                    if (!btn) return;
+                    const type = btn.dataset.simType;
+                    const id = btn.dataset.simId;
+                    const delta = parseInt(btn.dataset.delta, 10);
+                    const current = state.weekendSim[type][id] || 0;
+                    state.weekendSim[type][id] = Math.max(0, current + delta);
+                    renderWeekendSim();
+                    saveState();
+                });
+
+                // Simulador: base y extra kcal
+                document.getElementById('sim-base-kcal').addEventListener('input', (e) => {
+                    state.weekendSim.baseKcal = parseFloat(e.target.value) || 0;
+                    updateWeekendSimSummary();
+                    saveState();
+                });
+
+                document.getElementById('sim-extra-kcal').addEventListener('input', (e) => {
+                    state.weekendSim.extraKcal = parseFloat(e.target.value) || 0;
+                    updateWeekendSimSummary();
+                    saveState();
+                });
+
+                // Simulador: poner a 0
+                document.getElementById('btn-clear-sim').addEventListener('click', () => {
+                    DRINK_ITEMS.forEach(i => state.weekendSim.drinks[i.id] = 0);
+                    FOOD_ITEMS.forEach(i => state.weekendSim.foods[i.id] = 0);
+                    state.weekendSim.extraKcal = 0;
+                    renderWeekendSim();
+                    saveState();
+                    showToast('Contadores del simulador puestos a 0', 'info');
+                });
+
+                // Simulador: aplicar al día seleccionado
+                document.getElementById('btn-apply-weekend').addEventListener('click', () => {
+                    const { totalDayKcal } = calcWeekendSimTotals();
+                    const dayIdx = state.weekendSim.targetDay;
+                    state.week[dayIdx].intake = Math.round(totalDayKcal);
+                    renderAll();
+                    showToast(`Ingesta del ${DAYS[dayIdx]} actualizada a ${fmtInt(totalDayKcal)} kcal`, 'violet');
+                });
+
+                // Tabla semanal
+                const tbody = document.getElementById('week-table-body');
+                tbody.addEventListener('input', (e) => {
+                    const target = e.target;
+                    if (!target.classList.contains('week-input')) return;
+                    const idx = parseInt(target.dataset.idx, 10);
+                    const field = target.dataset.field;
+                    state.week[idx][field] = parseFloat(target.value) || 0;
+                    updateRowAndTotalsWithoutRefocus(idx, target);
+                });
+
+                tbody.addEventListener('change', (e) => {
+                    const target = e.target;
+                    if (target.classList.contains('week-checkbox')) {
+                        const idx = parseInt(target.dataset.idx, 10);
+                        state.week[idx].strengthEnabled = target.checked;
+                        renderAll();
+                    } else if (target.classList.contains('week-input')) {
+                        renderAll();
+                    }
+                });
+
+                // Tema
+                document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
+
+                // Modal reinicio
+                const modal = document.getElementById('reset-modal');
+                document.getElementById('btn-open-reset').addEventListener('click', () => {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                });
+                document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                });
+                document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+                    const currentProfile = { ...state.profile };
+                    state = getDefaultState();
+                    state.profile = currentProfile;
+                    syncTreadmillInputs();
+                    renderAll();
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    showToast('Semana y simulador reiniciados', 'info');
+                });
+            }
+
+            function updateRowAndTotalsWithoutRefocus(changedIdx, activeInput) {
+                const row = activeInput.closest('tr');
+                if (row) {
+                    const stats = calcDayStats(state.week[changedIdx]);
+                    const cells = row.querySelectorAll('td');
+                    const stepsSpan = cells[2].querySelector('span');
+                    if (stepsSpan) stepsSpan.textContent = `+${fmtInt(stats.stepsKcal)} kcal`;
+
+                    cells[5].textContent = `${fmtInt(stats.totalTdee)} kcal`;
+                    const isDeficit = stats.balance <= 0;
+                    cells[6].className = `py-3 px-4 text-right font-bold whitespace-nowrap ${isDeficit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+                    cells[6].textContent = `${stats.balance > 0 ? '+' : ''}${fmtInt(stats.balance)} kcal`;
+                }
+
+                let totalIntake = 0, totalSteps = 0, totalStepsKcal = 0, totalCardio = 0, totalStrength = 0, totalTdee = 0;
+                state.week.forEach(d => {
+                    const s = calcDayStats(d);
+                    totalIntake += s.intake;
+                    totalSteps += Number(d.steps) || 0;
+                    totalStepsKcal += s.stepsKcal;
+                    totalCardio += s.cardioKcal;
+                    totalStrength += s.strengthKcal;
+                    totalTdee += s.totalTdee;
+                });
+
+                const totalBalance = totalIntake - totalTdee;
+                const totalBalanceColor = totalBalance <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                const totalSign = totalBalance > 0 ? '+' : '';
+
+                document.getElementById('week-table-foot').innerHTML = `
+                    <tr>
+                        <td class="py-3.5 px-4 text-slate-900 dark:text-white">Total Semanal</td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">${fmtInt(totalIntake)} kcal</td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">
+                            ${fmtInt(totalSteps)}
+                            <span class="block text-[11px] font-normal text-slate-500 dark:text-slate-400">+${fmtInt(totalStepsKcal)} kcal</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">${fmtInt(totalCardio)} kcal</td>
+                        <td class="py-3.5 px-3 text-slate-900 dark:text-white">${fmtInt(totalStrength)} kcal</td>
+                        <td class="py-3.5 px-3 text-right text-slate-900 dark:text-white">${fmtInt(totalTdee)} kcal</td>
+                        <td class="py-3.5 px-4 text-right font-extrabold ${totalBalanceColor}">${totalSign}${fmtInt(totalBalance)} kcal</td>
+                    </tr>
+                `;
+
+                renderKPIs({ totalIntake, totalTdee, totalBalance, totalSteps, totalStepsKcal });
+                updateWeekendSimSummary();
+                updateChart();
+                saveState();
+            }
+
+            // --- INICIALIZACIÓN ---
+            window.addEventListener('DOMContentLoaded', () => {
+                initTheme();
+                syncProfileInputs();
+                syncTreadmillInputs();
+                bindEvents();
+                renderAll();
+            });
+        })();
+    </script>
+</body>
+</html>
